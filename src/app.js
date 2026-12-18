@@ -1,4 +1,5 @@
 import { filterDaos, shortenIdentifier, classifyWalletProof } from "./domain.js";
+import { scheduleServiceWorkerRegistration } from "./pwa.js";
 
 const demoDaos = [
   { id: "ton-collective", name: "TON Collective", symbol: "TC", chain: "TON", address: "EQB7...demo01", mine: true, lpHolder: true, proposals: 3, description: "Community treasury and ecosystem grants.", status: "Active" },
@@ -133,15 +134,17 @@ async function connectNostr() {
     const pubkey = await window.nostr.getPublicKey();
     if (!/^[0-9a-f]{64}$/i.test(pubkey)) throw new Error("Signer returned an invalid public key.");
     state.nostrPubkey = pubkey;
-    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
-}
-
-render();
+    render();
   } catch (error) {
     button.disabled = false;
     button.textContent = error?.message || "Signer request cancelled";
   }
 }
+
+scheduleServiceWorkerRegistration({
+  serviceWorker: navigator.serviceWorker,
+  protocol: location.protocol,
+  onLoad: (callback) => window.addEventListener("load", callback, { once: true })
+});
 
 render();

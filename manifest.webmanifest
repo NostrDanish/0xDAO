@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "0xDAO — Nostr-first governance",
+  "short_name": "0xDAO",
+  "description": "A non-custodial, Nostr-first interface for exploring DAO governance.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0d1018",
+  "theme_color": "#10131d",
+  "orientation": "portrait-primary",
+  "icons": [
+    { "src": "/assets/0xdao.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

@@ -68,9 +68,18 @@ Existing XDAO features or historic entitlements may still depend on a Telegram/X
 
 ## Repository status
 
-**Status: documentation and feasibility stage. No executable Nostr login, wallet linking or XDAO integration has been implemented.** No production integration, security audit or official XDAO partnership is claimed.
+**Status: early frontend prototype.** The repository now includes a responsive read-only interface, local preview server, DAO search/filter helpers and unit tests. DAO/proposal records are sample data; live XDAO API access, authenticated Nostr challenges, wallet linking and transactions are not implemented. No production integration, security audit or official XDAO partnership is claimed.
 
-The first implementation milestone is a read-only Nostr-first prototype with a standalone browser fallback. Write actions remain out of scope until the required API access, host capabilities and security controls are verified.
+### Run locally
+
+Requirements: Node.js 20 or newer.
+
+```bash
+npm test
+npm start
+```
+
+Then open `http://localhost:4173`. The preview intentionally uses sample data. A compatible NIP-07 signer can expose the public key for interface testing, but this is not yet a server-authenticated login session. Wallet connection and all write actions remain disabled.
 
 ## Contributing
 

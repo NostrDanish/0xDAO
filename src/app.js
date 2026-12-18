@@ -19,7 +19,7 @@ function shell(content) {
   return `
     <header class="topbar">
       <a class="brand" href="#" aria-label="0xDAO home"><span class="brand-mark">0x</span><span>DAO</span></a>
-      <div class="top-actions"><span class="network-pill"><i></i> Read-only preview</span><button class="avatar" id="accountButton" aria-label="Account">N</button></div>
+      <div class="top-actions"><span class="network-pill"><i></i> Read-only preview</span><div class="avatar" aria-label="Nostr account">N</div></div>
     </header>
     <div class="layout">
       <aside class="sidebar">

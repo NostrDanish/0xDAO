@@ -1,67 +1,60 @@
 # 0xDAO
 
-**An open-source Nostr integration experiment for XDAO.**
+**An open-source Nostr-first integration experiment for XDAO.**
 
-0xDAO explores how XDAO governance and treasury experiences could become accessible from Nostr-compatible applications through Nostr Web Applets (where supported), while keeping Nostr identity, blockchain wallets, and DAO permissions separate.
+0xDAO explores how XDAO governance and treasury experiences could become accessible from Nostr-compatible applications, with Nostr as the user's primary identity and TON/EVM/Solana wallets remaining separately verified for chain actions.
 
 > 0xDAO is an integration project—not a DAO, token, custodian, or authority over XDAO, 0xPrivacy, SIP-01, or any independent project.
 
-## Why
+## Product direction
 
-People should be able to discover communities, inspect proposals, follow governance activity, and—where the relevant platform and wallet support it—participate without being forced into a single social platform or identity provider.
+Users should be able to open 0xDAO inside a compatible Nostr client (or a normal browser/PWA), authenticate with Nostr, explicitly link one or more chain wallets, inspect their DAOs and proposals, and perform supported actions through the relevant wallet. The project must not require Telegram as the default identity for new 0xDAO users.
 
-The project will investigate a reusable bridge between:
-
-- Nostr identity and client-hosted application capabilities.
-- XDAO's supported APIs and governance workflows.
-- TON and EVM wallets for actions that require blockchain authorization.
-- Nostr-compatible app surfaces, including clients that support web applets.
+Existing XDAO features or historic entitlements may still depend on a Telegram/XDAO account. Preserve an optional legacy-link path where XDAO confirms it is required; do not claim a Nostr login automatically migrates old account entitlements.
 
 ## Principles
 
 1. **Open by default.** Publish source, interfaces, implementation notes, and limitations.
 2. **No private-key collection.** Never request, transmit, or store a user's Nostr secret key or wallet seed phrase.
-3. **Host-mediated signing.** Use the Nostr client's documented permission and signing interface. Do not assume an applet can access a global signer API.
-4. **Wallet actions remain explicit.** A Nostr identity is not a blockchain wallet. Transactions must be reviewed and approved by the user's wallet.
-5. **Least privilege.** Separate public read access from authenticated actions; request only the permissions needed.
-6. **No protocol capture.** This project does not own, govern, or control Nostr, XDAO, SIP-01, 0xPrivacy, or participating projects.
-7. **Replaceable dependencies.** XDAO, individual clients, chains, APIs, and hosting providers must remain replaceable.
-8. **Honest compatibility.** Experimental NIPs and client-specific features must be labelled and tested; no universal support is implied.
+3. **Host-mediated Nostr signing.** Use the Nostr client's documented permission and signing interface. Do not assume an applet can access a global signer API.
+4. **Wallet ownership is separate.** A Nostr identity is not a TON/EVM/Solana wallet. Each wallet must prove control on its own chain.
+5. **DAO permissions come from authoritative state.** Nostr login or wallet linking alone does not grant GP rights, voting power or treasury permissions.
+6. **Transactions remain explicit.** Present the exact action and let the user's wallet sign it.
+7. **No protocol capture.** This project does not own, govern, or control Nostr, XDAO, SIP-01, 0xPrivacy, or participating projects.
+8. **Replaceable dependencies.** XDAO, individual clients, chains, APIs, and hosting providers must remain replaceable.
+9. **Honest compatibility.** Experimental NIPs and client-specific features must be labelled and tested; no universal support is implied.
 
-## Initial scope
+## Documentation
 
-### Phase 0 — Feasibility and threat model
+- [Official upstream sources and integration strategy](docs/UPSTREAMS.md)
+- [Nostr-first identity and wallet linking](docs/IDENTITY-AND-LOGIN.md)
+- [XDAO reference screen flow and product requirements](docs/SCREEN-FLOW-AND-REFERENCE.md)
+- [Nostr app surfaces and signer compatibility](docs/NOSTR-HOST-COMPATIBILITY.md)
 
-- Confirm the current XDAO API and integration terms with XDAO.
-- Identify supported Nostr applet specifications and real client implementations.
-- Document identity, signing, wallet, API-authentication, and transaction boundaries.
-- Identify data exposed to the applet, host, API provider, and blockchain.
-- Define a test environment and a minimal end-to-end acceptance test.
+## Initial implementation sequence
 
-### Phase 1 — Read-only prototype
+### Phase 0 — feasibility, upstreams and threat model
+- Confirm official XDAO API/contract integration rules and obtain a test DAO.
+- Confirm the authorized way to use DAO-scoped API access from a public Nostr app.
+- Record supported Nostr host, signer and wallet capabilities by app version.
+- Define the legacy Telegram/XDAO account-link boundary.
 
-- Launch in a compatible Nostr client or standalone development shell.
-- Display public DAO information where the XDAO API permits it.
-- Display proposal and governance information.
-- Clearly show source, freshness, and errors for retrieved data.
-- Do not submit votes, move funds, or request broad wallet permissions.
+### Phase 1 — Nostr-first shell and read-only views
+- Launch as a responsive web app with a standalone browser/PWA fallback.
+- Add Nostr login where the host exposes a supported signer.
+- Add wallet list and DAO directory views using test data.
+- Add NIP-5A / NIP-5D distribution only where the target host supports it.
 
-### Phase 2 — User-authorized actions
+### Phase 2 — verified wallets and DAO data
+- Add TonConnect + server-verified TON Proof.
+- Add EVM SIWE and Solana SIWS where required.
+- Add authorized read-only DAO/proposal/holder views.
+- Refresh permissions whenever the active wallet changes.
 
-Only after API access, client capabilities, and security review are confirmed:
-
-- Add wallet connection through supported wallet standards.
-- Show the exact action, chain, destination, and transaction data before approval.
-- Submit governance actions only through documented XDAO mechanisms.
-- Verify transaction results independently.
-- Add clear cancellation, rejection, and failure states.
-
-### Phase 3 — Multi-client and reusable integration
-
-- Test each supported Nostr client independently.
-- Publish a compatibility matrix.
-- Extract reusable Nostr-to-governance adapter interfaces where justified.
-- Consider other governance systems only after the XDAO integration is proven.
+### Phase 3 — user-approved governance
+- Add voting, crowdfunding, claims and other supported actions only after XDAO integration paths are confirmed.
+- Require explicit wallet approval and independent verification of transaction results.
+- Test on test networks/test DAOs and complete a security review before production use.
 
 ## Non-goals
 
@@ -73,52 +66,15 @@ Only after API access, client capabilities, and security review are confirmed:
 - Claiming that an experimental NIP is universally implemented.
 - Automatically signing, voting, or transferring funds on a user's behalf.
 
-## Security requirements
-
-- Never ask users to paste private keys, seed phrases, or recovery codes.
-- Keep secrets out of browser storage, logs, analytics, and error reports.
-- Validate API responses and treat remote content as untrusted data.
-- Use HTTPS and the official documented authentication flow.
-- Enforce origin and capability boundaries required by the host client.
-- Display transaction details before wallet approval.
-- Include dependency, permission, and data-flow documentation before enabling write actions.
-- Use testnets and test DAOs before any production transaction.
-- Obtain an independent review before handling meaningful treasury actions.
-
-## Proposed architecture
-
-```text
-Nostr client / applet host
-          |
-          | host-mediated identity and capabilities
-          v
-       0xDAO app
-          |
-          +------ Read-only XDAO API adapter
-          |
-          +------ Explicit wallet connection
-          |                 |
-          |                 v
-          |            TON / EVM wallet
-          |                 |
-          |                 v
-          |           XDAO contracts
-          |
-          +------ Optional Nostr event/discovery layer
-```
-
-The app should not hold private keys. The host mediates Nostr operations; the wallet mediates blockchain transactions. XDAO remains responsible for its own APIs and contracts.
-
 ## Repository status
 
-**Status: concept / feasibility stage.** No production integration or security audit is claimed.
+**Status: documentation and feasibility stage. No executable Nostr login, wallet linking or XDAO integration has been implemented.** No production integration, security audit or official XDAO partnership is claimed.
 
-The first milestone is a documented, read-only proof of concept. Write actions remain out of scope until the required API access, client capabilities, and threat-model checks are verified.
+The first implementation milestone is a read-only Nostr-first prototype with a standalone browser fallback. Write actions remain out of scope until the required API access, host capabilities and security controls are verified.
 
 ## Contributing
 
 Issues and pull requests are welcome. Please include:
-
 - The client and version tested.
 - The relevant NIP or host capability.
 - Reproduction steps.

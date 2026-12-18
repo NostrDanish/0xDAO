@@ -133,7 +133,11 @@ async function connectNostr() {
     const pubkey = await window.nostr.getPublicKey();
     if (!/^[0-9a-f]{64}$/i.test(pubkey)) throw new Error("Signer returned an invalid public key.");
     state.nostrPubkey = pubkey;
-    render();
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}
+
+render();
   } catch (error) {
     button.disabled = false;
     button.textContent = error?.message || "Signer request cancelled";

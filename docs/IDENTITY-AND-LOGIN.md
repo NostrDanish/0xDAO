@@ -2,85 +2,125 @@
 
 ## Product intent
 
-0xDAO should open as a Nostr-native experience inside a compatible Nostr client or web applet host. The user should authenticate with their Nostr identity first, not be forced through Telegram login. XDAO remains the DAO protocol/application infrastructure and source of DAO state; 0xDAO supplies the Nostr-facing identity, presentation, and integration layer.
+0xDAO should open as a Nostr-native experience inside a compatible Nostr client or web applet host, with a normal browser/PWA fallback. The user authenticates with their Nostr identity first. XDAO remains the DAO application, contract and data source; 0xDAO supplies the Nostr-facing identity, presentation and integration layer.
 
-This is an integration design proposal. It does not claim that XDAO currently supports Nostr login or that any particular Nostr client currently supports the required applet and wallet capabilities.
+This is an integration design proposal. It does not claim that XDAO currently supports Nostr login or that every Nostr client supports the required applet, signer or wallet capabilities.
 
-## Identity model: keep three things distinct
+## Keep four things distinct
 
-1. **Nostr identity** — the user's public key, authenticated through the host's Nostr signer (for example, a NIP-07 browser signer or NIP-46 remote signer where supported). The app must never ask for a nsec or private key.
-2. **Wallet identities** — one or more TON/EVM addresses that the user explicitly links and proves control over. A Nostr pubkey is not itself a TON or EVM wallet.
-3. **XDAO permissions and DAO membership** — determined by XDAO's authoritative DAO state and the relevant chain contracts/tokens. A linked wallet is not automatically a DAO member, GP holder, or authorized operator.
+1. **Nostr identity** — the user's public key, authenticated through the host's signer (NIP-07, NIP-46 or NIP-55 where supported). Never ask for a nsec or private key.
+2. **Wallet identities** — one or more TON/EVM/Solana addresses that the user explicitly links and proves control over on their respective chain.
+3. **XDAO permissions and DAO membership** — determined by XDAO's authoritative API/chain state. A linked wallet is not automatically a DAO member, GP holder or authorized operator.
+4. **Legacy XDAO account identity** — Telegram/XDAO account state may still be required for existing account-specific features, historical snapshots or entitlements. Keep this as an optional compatibility link where XDAO confirms it is needed; do not make it the default identity for new 0xDAO users.
 
 ## Proposed user journey
 
-1. User opens 0xDAO inside a Nostr client that supports the required applet/web-app capabilities.
-2. The host provides the active Nostr public key and signing capability. 0xDAO displays the Nostr account and requests a signed, domain-bound login challenge.
-3. User chooses **Link wallet** and selects TON or an EVM network.
-4. The wallet performs its native ownership proof:
-   - TON: use the supported TonConnect flow and the appropriate TON Proof / wallet authentication mechanism.
-   - EVM: use a standard domain-bound wallet challenge such as Sign-In with Ethereum, with chain ID, nonce, issued-at and expiration checks.
-5. 0xDAO verifies the proof server-side, checks chain/address normalization, and asks the user to confirm the exact Nostr-to-wallet association.
-6. The association is stored with its provenance, chain, address, verification time, and revocation state. Prefer a user-controlled, portable signed attestation where a suitable Nostr event format and client support are agreed. A private app database may be used for an initial prototype, but it must not be presented as a universal Nostr identity standard.
-7. 0xDAO queries XDAO's supported data sources and verifies actual DAO permissions from authoritative chain/API data. The interface shows which wallet grants which rights in which DAO.
-8. Every transaction is constructed for the relevant wallet and presented for explicit signing by that wallet. Nostr login never silently authorizes a blockchain transaction.
+1. User opens 0xDAO as a normal web app/PWA, NIP-5A nSite, or a compatible interactive applet surface.
+2. User presses **Continue with Nostr**. The host provides the active public key and signing capability. 0xDAO requests a short-lived, domain-bound challenge signature.
+3. User chooses **Connect wallet** and selects a chain.
+4. The wallet completes its native ownership proof:
+   - **TON:** TonConnect with server-verified TON Proof (ton_proof), using a one-time backend nonce and expected app domain.
+   - **EVM:** Sign-In with Ethereum (EIP-4361), validating domain, URI, chain ID, nonce, issued-at and expiration.
+   - **Solana:** Sign In With Solana (SIWS) where Solana wallet ownership must be established.
+5. 0xDAO verifies each proof server-side, normalizes the address for that chain and asks the user to confirm the exact Nostr-to-wallet association.
+6. Store the association with chain, address, proof type, verification time and revocation state. Keep associations private by default; never silently publish wallet addresses in public Nostr profile metadata.
+7. Query official XDAO or verifiable chain sources. Show which exact wallet grants which DAO rights.
+8. Every write action is constructed for the relevant chain and shown to the user. The relevant wallet, not the Nostr signer, approves the transaction.
 
-## What this proves — and what it does not
+## Proof boundaries
 
-A valid wallet signature proves control of that wallet for the challenge at that time, subject to the wallet and chain verification rules. A valid Nostr signature proves control of the Nostr signing key. Requiring both makes it substantially harder to impersonate a linked account by merely claiming a Telegram username or copying a wallet address.
+A valid Nostr signature proves control of a Nostr signing key. A valid TON Proof, SIWE or SIWS challenge proves control of a specific wallet for a particular domain/chain and time, subject to the relevant standard and verification rules.
 
-It does **not** prove that the Nostr account and wallet belong to one unique human, prevent a user from creating multiple identities, or make cheating impossible. It proves cryptographic control and an explicitly consented association. Any reputation, uniqueness, or Sybil-resistance claim needs separate mechanisms and careful wording.
+Requiring both provides a cryptographic association between keys. It does **not** prove the Nostr account and wallet belong to one unique human, prevent multiple identities, or make cheating impossible. Do not market the link as human uniqueness or Sybil resistance.
+
+An address copied into a profile, typed into a form, or listed under NIP-05 is not a wallet ownership proof.
+
+## Legacy XDAO / Telegram compatibility
+
+XDAO's published TON guide describes the app as a Telegram Mini App and says historic airdrop eligibility is tied to the Telegram account and TON wallet used for the relevant snapshot. It also documents TON Proof for binding a destination Solana address to that XDAO account.
+
+Therefore:
+- Do not delete, overwrite or silently migrate the user's Telegram/XDAO identity.
+- Do not claim a Nostr signature can restore a historic airdrop entitlement.
+- Provide an optional legacy-link/migration path only using an XDAO-supported verification process.
+- Keep the legacy account, Nostr identity and each chain wallet as separately labelled records.
+- For a new Solana ownership claim, use SIWS separately; a TON Proof only proves control of the TON wallet involved in the XDAO flow.
+
+Official reference: https://docs.xdao.app/ton/use-cases/airdrop-campaign/
+
+## Nostr application surface
+
+- **NIP-07:** use window.nostr only when the host explicitly injects and permission-gates it.
+- **NIP-46:** support a remote signer where the host/user has one.
+- **NIP-55:** support Android signer handoff where the client/device implements it.
+- **NIP-5A:** optional nSite distribution for static site discovery/hosting.
+- **NIP-5D:** experimental napplet/shell integration target. Do not assume it is finalized or supported in every client; use the host's documented message bridge, not direct private-key access.
+- **NIP-19:** parse and display Nostr identifiers; it is not authentication.
+- **NIP-05:** optional human-readable identity verification; it is not authentication.
+- **NIP-58:** possible later contribution badges; never use badges as wallet proofs or DAO permissions.
+
+Do not invent a new event kind for wallet linking in the MVP. Do not publish wallet associations publicly by default. A future portable signed association format requires separate privacy and interoperability design.
 
 ## Data and security requirements
 
-- Never request, store, transmit, or log Nostr secret keys, wallet seed phrases, or private keys.
-- Use host-mediated Nostr signing; feature-detect capabilities and fail closed if the host cannot provide them.
-- Use one-time nonces, short expirations, domain/origin binding, replay protection, and server-side signature verification.
-- Bind every wallet proof to the exact chain/network and address; do not treat the same address string on different chains as interchangeable.
-- Make wallet associations visible, independently disconnectable, and revocable. Re-verification is required after a material change.
-- Do not infer ownership from a profile field, username, NIP-05 identifier, Telegram ID, or an address pasted into a text box.
-- Keep Nostr login, wallet linking, DAO membership checks, and transaction approval as separate states in both code and UI.
-- Minimize stored personal data. Do not collect Telegram IDs unless a separately justified XDAO flow requires them and the user explicitly consents.
-- Treat API tokens as server-side secrets; never ship XDAO DAO bearer JWTs to public applet/browser code.
+- Never request, store, transmit or log Nostr secret keys, wallet seeds or private keys.
+- Use host-mediated Nostr signing; feature-detect capabilities and fail closed if absent.
+- Use one-time nonces, short expirations, domain/origin binding, replay protection and server-side signature verification.
+- Bind every wallet proof to the exact network, domain, address and operation.
+- Keep wallet associations visible, independently disconnectable and revocable.
+- Refresh DAO permissions on account/wallet switch.
+- Do not infer ownership from username, NIP-05, Telegram ID or an address pasted into a field.
+- Treat XDAO DAO bearer JWTs as server-side secrets. Never ship them to public applet/browser code. The currently documented TON API is read-only and DAO-token-scoped; confirm with XDAO how a public third-party app should obtain authorized data.
 
 ## UI direction
 
-The primary button should be **Continue with Nostr**. After login, show the Nostr identity card and a separate **Connected wallets** section. Each wallet row should show network, shortened address, proof status, last verification, and a disconnect action. DAO cards should then show verified membership/roles per linked wallet.
+Primary action: **Continue with Nostr**.
 
-Do not copy XDAO's brand assets into a product identity or imply an official partnership. Use XDAO brand assets only within the published brand terms; ask permission for co-branding or use inside a product/domain name. The 0xDAO visual identity should be its own design, with clear attribution that it integrates with XDAO.
+After login show:
+- Active Nostr identity and signer status.
+- A separate **Connected wallets** area, grouped by chain.
+- Each wallet's shortened address, network, proof state, last verification and disconnect action.
+- DAO cards that show actual GP / LP / other roles per wallet.
+- An optional **Link existing XDAO account** control only when legacy XDAO features need it.
+
+The XDAO visual references should inform layout and information hierarchy, but 0xDAO needs its own identity. Do not use XDAO logos or brand assets beyond published terms or without permission for co-branding.
 
 ## Implementation sequence
 
-### Phase 1 — capability and compatibility audit
-- Confirm which Nostr applet/web-app standards the target clients implement.
-- Confirm how each host exposes Nostr identity and signing.
-- Confirm whether a TON wallet can be launched/connected from the host environment and whether the wallet supports the required TON Proof flow.
-- Confirm EVM wallet-connect and message-signing options.
-- Ask XDAO whether its current sessions, APIs, and product terms permit this third-party Nostr-first login/identity model.
+### Phase 0 — capability audit
+- Confirm target clients and versions, applet/nSite support and signer capabilities.
+- Confirm TonConnect/TON Proof, EVM wallet signature and Solana wallet return flows.
+- Ask XDAO whether its session/API and product terms support third-party Nostr-first identity and public app access.
+- Obtain a test DAO and test credentials through official channels.
 
-### Phase 2 — identity proof prototype
-- Implement Nostr challenge login only.
-- Add wallet-link challenge verification for one test TON wallet and one test EVM wallet.
-- Store revocable associations and test replay, wrong-domain, wrong-chain, expired-challenge, and account-switch cases.
-- No DAO writes or treasury actions.
+### Phase 1 — Nostr login only
+- Build Nostr challenge login using the host signer.
+- Test wrong domain, expired challenge, replay, account switch and signer denial.
+- No wallet transactions or DAO write actions.
+
+### Phase 2 — wallet association
+- Add TON Proof first, then EVM SIWE and Solana SIWS as required.
+- Test wrong chain, wrong domain, expired proof, replay, account change and revocation.
+- Keep wallet links private by default.
 
 ### Phase 3 — read-only DAO integration
-- Resolve DAO data from XDAO's documented API and/or verified on-chain sources.
-- Show DAO membership and permissions separately for each linked wallet.
-- Show data source, chain, and freshness.
+- Resolve DAO details and permissions from official XDAO data and/or verifiable on-chain state.
+- Display source, chain and freshness.
+- Preserve GP/LP distinctions and legacy entitlement boundaries.
 
 ### Phase 4 — user-approved actions
-- Add proposal/vote/transaction flows only after XDAO confirms the supported integration path and each target wallet flow is independently tested.
-- Always display the network, DAO, action, destination, amount and relevant calldata/message summary before the wallet opens for signing.
+- Add proposals/voting/crowdfunding only through documented XDAO transaction paths.
+- Display exact action, chain, DAO, destination, amount and transaction summary before wallet approval.
+- Verify results independently.
 
 ## Open questions for XDAO
 
-1. Can XDAO support or accept an external Nostr identity as an application-level account identifier while retaining wallet-based authorization?
-2. Can an integration resolve DAO permissions from linked wallets without using Telegram identity?
-3. What is the supported third-party session/API-token model for a public Nostr-hosted applet?
-4. Which official TON and EVM SDKs, wallet flows, and UI components may integrators reuse?
-5. Can XDAO provide a test DAO and sandbox/testnet integration environment?
+1. Can XDAO accept an external Nostr identity as an application-level account identifier while retaining wallet-based authorization?
+2. Can a public third-party client query DAO read data without exposing a DAO bearer JWT?
+3. Can the existing Telegram-linked account be migrated or associated with an external Nostr identity using an official verification process?
+4. Which official TON/EVM SDKs and UI components may integrators reuse?
+5. Can XDAO provide a test DAO, sandbox or testnet integration environment?
 
 ## Current status
 
-Design proposal only. No Nostr authentication, wallet linking, XDAO session integration, or transaction execution has been implemented or security-reviewed.
+Design proposal only. No Nostr authentication, wallet linking, XDAO session integration or transaction execution has been implemented or security-reviewed.
